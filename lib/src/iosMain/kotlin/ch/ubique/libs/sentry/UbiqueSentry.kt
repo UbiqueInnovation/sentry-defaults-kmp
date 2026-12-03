@@ -73,21 +73,7 @@ fun initialize(
 				return@beforeSend null
 			}
 
-			// remove user ID and device app hash from all events
-			event.user?.userId = null
-			// fallback for iOS: ObjC bridge exposes context values as Map, not MutableMap
-			event.context?.get("app")?.let { app ->
-				(app as? MutableMap<Any?, Any?>)?.remove("device_app_hash")
-					?: (event.context as? MutableMap<Any?, Any?>)
-						?.set("app", (app as Map<*, *>).filterKeys { it != "device_app_hash" })
-			}
-			event.context?.get("device")?.let { device ->
-				(device as? MutableMap<Any?, Any?>)?.apply {
-					remove("id")
-					remove("boot_time")
-				} ?: (event.context as? MutableMap<Any?, Any?>)
-					?.set("device", (device as Map<*, *>).filterKeys { it !in setOf("id", "boot_time") })
-			}
+			event.removeIdentifiers()
 
 			// add build information
 			event.setTags(
@@ -126,4 +112,19 @@ fun initialize(
 
 		configuration(options)
 	}
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun SentryEvent.removeIdentifiers() {
+	user?.userId = null
+
+	// Assign the filtered context back to the Cocoa event so serialization sees the changes.
+	val sanitizedContext = context?.toMutableMap() ?: return
+	(sanitizedContext["app"] as? Map<*, *>)?.let { app ->
+		sanitizedContext["app"] = app.filterKeys { it != "device_app_hash" }
+	}
+	(sanitizedContext["device"] as? Map<*, *>)?.let { device ->
+		sanitizedContext["device"] = device.filterKeys { it != "id" && it != "boot_time" }
+	}
+	context = sanitizedContext
 }
