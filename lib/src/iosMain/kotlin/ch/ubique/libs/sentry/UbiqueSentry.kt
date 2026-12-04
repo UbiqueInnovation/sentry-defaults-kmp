@@ -89,18 +89,7 @@ fun initialize(
 					?.set("device", (device as Map<*, *>).filterKeys { it !in setOf("id", "boot_time") })
 			}
 
-			// add build information
-			event.setTags(
-				buildMap {
-					buildTimestamp.takeIf { it != 0L }?.let {
-						put("build.datetime", Instant.fromEpochMilliseconds(it).toString())
-						put("build.timestamp", it.toString())
-					}
-					vcsBranch?.let {
-						put("vcs.branch", it)
-					}
-				}
-			)
+			event.addBuildTags(buildTimestamp, vcsBranch)
 
 			beforeSend(event)
 		}
@@ -125,5 +114,21 @@ fun initialize(
 		}
 
 		configuration(options)
+	}
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun SentryEvent.addBuildTags(buildTimestamp: Long, vcsBranch: String?) {
+	val buildTags = buildMap {
+		buildTimestamp.takeIf { it != 0L }?.let {
+			put("build.datetime", Instant.fromEpochMilliseconds(it).toString())
+			put("build.timestamp", it.toString())
+		}
+		vcsBranch?.let {
+			put("vcs.branch", it)
+		}
+	}
+	if (buildTags.isNotEmpty()) {
+		tags = tags.orEmpty() + buildTags
 	}
 }
