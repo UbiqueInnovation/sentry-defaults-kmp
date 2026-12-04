@@ -130,6 +130,7 @@ fun Application.initUbiqueSentry(
 				event.setTag("vcs.branch", it)
 			}
 
+			event.applyCaptureFingerprint()
 			beforeSend(event, hint)
 		}
 
@@ -159,4 +160,8 @@ fun Application.initUbiqueSentry(
 
 		configuration(options)
 	}
+}
+
+internal fun SentryEvent.applyCaptureFingerprint() {
+	readFingerprint(contexts.remove(FINGERPRINT_CONTEXT))?.let(::setFingerprints)
 }

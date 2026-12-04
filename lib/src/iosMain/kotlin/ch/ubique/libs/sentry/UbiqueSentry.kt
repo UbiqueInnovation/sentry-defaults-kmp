@@ -76,6 +76,7 @@ fun initialize(
 			event.removeIdentifiers()
 			event.addBuildTags(buildTimestamp, vcsBranch)
 
+			event.applyCaptureFingerprint()
 			beforeSend(event)
 		}
 
@@ -131,4 +132,11 @@ internal fun SentryEvent.addBuildTags(buildTimestamp: Long, vcsBranch: String?) 
 	if (buildTags.isNotEmpty()) {
 		tags = tags.orEmpty() + buildTags
 	}
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun SentryEvent.applyCaptureFingerprint() {
+	val marker = context?.get(FINGERPRINT_CONTEXT) ?: return
+	context = context.orEmpty() - FINGERPRINT_CONTEXT
+	readFingerprint(marker)?.let { fingerprint = it }
 }
